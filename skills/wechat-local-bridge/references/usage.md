@@ -133,10 +133,39 @@ Decrypt specific image `.dat` files directly:
 
 Sending drives the WeChat window in the foreground; the user should not type in WeChat while it runs.
 
+## Manual UI Sending: Files, Real @mentions, Extra Windows
+
+`send` only sends plain text, refuses when WeChat has more than one window, and a typed `@Name` is plain text (nobody gets notified). For files, real @mentions, or when the user has article/mini-program windows open (don't close their tabs), drive the UI step by step with `scripts/wechat_ui.sh`. Screenshot before every `enter`; same approval rules as `send`.
+
+```bash
+UI=./scripts/wechat_ui.sh
+$UI windows                 # what is open; "软件更新" dialog => $UI later-update (never install: re-signing breaks the bridge)
+$UI search "群名或联系人"      # raises main window "微信", Cmd+F, pastes name
+$UI shot /tmp/s.png         # look at results; order varies (search suggestions come before 群聊/联系人)
+$UI down 6 && $UI shot /tmp/s.png   # arrow down until the right chat is highlighted, check, then:
+$UI enter                   # opens the chat
+$UI click X Y               # click the input box: X,Y = screenshot px * factor printed by `shot`
+$UI at "Lee"                # real @mention: member picker filtered by "Lee"; shot, `down N`, `enter`
+$UI paste-text "正文"        # shot to verify the input box
+$UI enter                   # sends text
+$UI click X Y               # focus is lost after sending; click the input box again
+$UI paste-file /abs/path.pdf  # file card appears in input box; shot, then
+$UI enter
+```
+
+Pitfalls seen 2026-12-11 (WeChat 4.1.8):
+
+- **Coordinates**: screenshots are physical pixels; clicks use logical points, and the display may be in a scaled "more space" mode (1792×1120 on this Mac, not 1536×960). Always use the `factor` from `shot`, never guess.
+- **Clicking search results does nothing** (System Events click): use `down N` + `enter`.
+- **Wrong focus**: if the input box isn't focused, pasted text lands in the search box. `send`'s read-back check catches this; in manual mode, always `shot` before `enter`.
+- **Focus lost after Enter**: click the input box again before pasting the next item.
+- **Similar member names** (e.g. "Lee" vs "Nina_Lee"): the picker shows both; check the highlighted one. Run `members` first to map nickname ↔ group display name.
+- **Update dialog** reappears each time WeChat is activated after "稍后提示我"; "跳过这个版本" stops it (ask the user first).
+
 ## Failure Handling
 
 - `search` misses a message you know exists (seen with recent messages): find the chat with `contacts --query` or `sessions`, then read it with `history` and a time range.
 - `sessions` shows a new message but `history`/`search` does not: it may not be in the located database shard yet. Retry after a moment, or confirm in the WeChat window.
 - `read_probe=failed`, `task_for_pid failed`, or decryption errors after WeChat updated itself: see "Recovery" in `setup-new-machine.md`.
 - Accessibility failure on send: grant Accessibility to the app that launched the Agent (see the host table in `setup-new-machine.md`), restart that app.
-- Update window or extra WeChat window: stop sending and ask the user to close or skip it.
+- Update window or extra WeChat window (`blocking_window`): `scripts/wechat_ui.sh windows` to see which. Update dialog → `later-update` (never install). User's article/mini-program window → don't close it; use the manual UI flow above, which only drives the main window. Login or unknown window → stop and ask the user.

@@ -45,7 +45,7 @@ When you had to search to identify a contact and the user confirms it, offer to 
 - Never claim to modify already synced WeChat history. Local DB edits would not change server or recipient state and can corrupt client data.
 - Never send a message unless the user explicitly specified both recipient and final text in the current task context.
 - Never bypass dry-run. If name resolution is ambiguous, ask the user to choose or use the username.
-- If WeChat has update, login, or blocking windows, stop the send workflow and report the blocker.
+- If WeChat has a login or unknown blocking window, stop the send workflow and report the blocker. Update dialogs and the user's own article windows are handled in `usage.md` → Failure Handling.
 - Do not print, copy, or summarize secret key values.
 - Steps that need `sudo` (re-signing WeChat, extracting keys) are run by the user in their own Terminal. Give them the exact command; do not try to obtain their password.
 
@@ -54,3 +54,4 @@ When you had to search to identify a contact and the user confirms it, offer to 
 - `references/usage.md`: day-to-day commands, output handling, known limits.
 - `references/setup-new-machine.md`: new Mac setup, installer verification, recovery after a WeChat update.
 - `scripts/check_local_bridge.sh`: safe status check; prints no key material and suppresses message contents.
+- `scripts/wechat_ui.sh`: step-by-step UI driving for sending files, real @mentions, and sending while extra WeChat windows are open (see `usage.md` → Manual UI Sending).
